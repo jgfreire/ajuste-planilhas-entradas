@@ -8,12 +8,9 @@ const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
 const SESSION_MS = 8 * 60 * 60 * 1000;
 const PENDING_MS = 2 * 60 * 1000;
-const MAX_FAILS = 5;
-const LOCK_MS = 5 * 60 * 1000;
 
 const sessions = new Map(); // sid -> { usuario, perfil, exp }
-const pendings = new Map(); // token -> { usuario, exp, fails }
-const fails = new Map(); // usuario|ip -> { count, until }
+const pendings = new Map(); // token -> { usuario, exp }
 
 function hash(secret, salt = crypto.randomBytes(16).toString('hex')) {
   return { salt, hash: crypto.scryptSync(String(secret), salt, 64).toString('hex') };
@@ -50,21 +47,6 @@ function isConfigured() {
   return !!loadConfig() && loadUsers().some((u) => u.perfil === 'admin');
 }
 
-// ---- bloqueio por tentativas ----
-function lockKey(usuario, ip) { return String(usuario).toLowerCase() + '|' + ip; }
-function isLocked(usuario, ip) {
-  const f = fails.get(lockKey(usuario, ip));
-  return !!f && f.until > Date.now();
-}
-function recordFail(usuario, ip) {
-  const k = lockKey(usuario, ip);
-  const f = fails.get(k) || { count: 0, until: 0 };
-  f.count += 1;
-  if (f.count >= MAX_FAILS) { f.until = Date.now() + LOCK_MS; f.count = 0; }
-  fails.set(k, f);
-}
-function clearFails(usuario, ip) { fails.delete(lockKey(usuario, ip)); }
-
 // ---- login ----
 function verifyPassword(usuario, senha) {
   const u = findUser(usuario);
@@ -82,23 +64,16 @@ function createSession(u) {
 
 function createPending(u) {
   const token = newToken();
-  pendings.set(token, { usuario: u.usuario, exp: Date.now() + PENDING_MS, fails: 0 });
+  pendings.set(token, { usuario: u.usuario, exp: Date.now() + PENDING_MS });
   return token;
 }
 
-function verifyAdminKey(token, chave, ip) {
+function verifyAdminKey(token, chave) {
   const p = pendings.get(token);
   if (!p || p.exp < Date.now()) { pendings.delete(token); return { erro: 'expirado' }; }
-  if (isLocked(p.usuario, ip)) return { erro: 'bloqueado' };
   const cfg = loadConfig();
-  if (!cfg || !check(chave, cfg.adminKey)) {
-    p.fails += 1;
-    recordFail(p.usuario, ip);
-    if (p.fails >= MAX_FAILS) pendings.delete(token);
-    return { erro: 'invalida' };
-  }
+  if (!cfg || !check(chave, cfg.adminKey)) return { erro: 'invalida' };
   pendings.delete(token);
-  clearFails(p.usuario, ip);
   const u = findUser(p.usuario);
   if (!u || !u.ativo) return { erro: 'invalida' };
   return { sid: createSession(u) };
@@ -192,7 +167,7 @@ function deleteUser(usuario, atual) {
 }
 
 module.exports = {
-  isConfigured, isLocked, recordFail, clearFails, verifyPassword,
+  isConfigured, verifyPassword,
   createSession, createPending, verifyAdminKey, sessionOf, setCookie, clearCookie, parseCookies,
   sessions, requireAuth, requireAdmin, listUsers, createUser, updateUser, deleteUser,
 };

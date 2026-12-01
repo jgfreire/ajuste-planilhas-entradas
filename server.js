@@ -26,11 +26,9 @@ app.post('/api/login', (req, res) => {
   const { usuario, senha } = req.body || {};
   if (!usuario || !senha) return res.status(400).json({ erro: GENERICO });
   if (!auth.isConfigured()) return res.status(503).json({ erro: 'Sistema sem administrador cadastrado. Confira os arquivos da pasta data.' });
-  if (auth.isLocked(usuario, req.ip)) return res.status(429).json({ erro: 'Muitas tentativas. Aguarde alguns minutos.' });
   const u = auth.verifyPassword(usuario, senha);
-  if (!u) { auth.recordFail(usuario, req.ip); return res.status(401).json({ erro: GENERICO }); }
+  if (!u) return res.status(401).json({ erro: GENERICO });
   if (u.perfil === 'admin') return res.json({ etapa: 2, pendente: auth.createPending(u) });
-  auth.clearFails(usuario, req.ip);
   auth.setCookie(res, auth.createSession(u));
   res.json({ ok: true });
 });
@@ -38,9 +36,8 @@ app.post('/api/login', (req, res) => {
 // Segunda etapa (só aparece para perfil administrativo): código de verificação.
 app.post('/api/login/verificar', (req, res) => {
   const { pendente, codigo } = req.body || {};
-  const r = auth.verifyAdminKey(pendente, String(codigo || ''), req.ip);
+  const r = auth.verifyAdminKey(pendente, String(codigo || ''));
   if (r.erro === 'expirado') return res.status(401).json({ erro: 'Tempo esgotado. Faça login novamente.', reiniciar: true });
-  if (r.erro === 'bloqueado') return res.status(429).json({ erro: 'Muitas tentativas. Aguarde alguns minutos.', reiniciar: true });
   if (r.erro) return res.status(401).json({ erro: 'Código inválido.' });
   auth.setCookie(res, r.sid);
   res.json({ ok: true });
