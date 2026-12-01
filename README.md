@@ -13,7 +13,6 @@ Os arquivos são processados em memória; nada é gravado em disco.
 
 ```bash
 npm install
-node criar-admin.js <usuario> <senha> <chave-de-admin>   # cria o administrador (só grava hashes em data/)
 node server.js                                            # http://localhost:3010
 ```
 
@@ -25,4 +24,4 @@ No Windows, `iniciar.bat` instala as dependências (se preciso) e inicia o siste
 - Administrador: após usuário e senha corretos, a tela pede um "Código de verificação" (a chave de admin).
 - O administrador tem a página extra **Usuários** (`/admin`) para cadastrar, desativar, redefinir senha e excluir usuários.
 
-`data/` (usuários e chave, somente hashes) não é versionada.
+O administrador já vem no repositório (`data/users.json` e `data/config.json`, somente hashes).

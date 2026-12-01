@@ -1,0 +1,6 @@
+{
+  "adminKey": {
+    "salt": "65c4b60944f4379e895bb5a1c3889d21",
+    "hash": "72f5559cae31acb7738314fb3bd0e5484bc4eb1f80f792cb2b879091238730ad332f91624c52ce94228249a76b5624ccdae90cecc7a08a38ebf663a82ce8c72f"
+  }
+}

@@ -1,3 +1,5 @@
 node_modules/
-data/
+data/*
+!data/users.json
+!data/config.json
 *.tmp

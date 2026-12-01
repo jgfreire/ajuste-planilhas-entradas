@@ -46,14 +46,6 @@ const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const findUser = (usuario) => loadUsers().find((u) => same(u.usuario, usuario));
 const publicUser = (u) => ({ usuario: u.usuario, perfil: u.perfil, ativo: u.ativo, criadoEm: u.criadoEm });
 
-// Usado pelo script criar-admin.js: grava o administrador e a chave de admin (somente hashes).
-function setupAdmin(usuario, senha, chave) {
-  const users = loadUsers().filter((u) => !same(u.usuario, usuario));
-  users.push({ usuario, ...hash(senha), perfil: 'admin', ativo: true, criadoEm: new Date().toISOString() });
-  saveUsers(users);
-  writeJson(CONFIG_FILE, { adminKey: hash(chave) });
-}
-
 function isConfigured() {
   return !!loadConfig() && loadUsers().some((u) => u.perfil === 'admin');
 }
@@ -200,7 +192,7 @@ function deleteUser(usuario, atual) {
 }
 
 module.exports = {
-  setupAdmin, isConfigured, isLocked, recordFail, clearFails, verifyPassword,
+  isConfigured, isLocked, recordFail, clearFails, verifyPassword,
   createSession, createPending, verifyAdminKey, sessionOf, setCookie, clearCookie, parseCookies,
   sessions, requireAuth, requireAdmin, listUsers, createUser, updateUser, deleteUser,
 };

@@ -25,7 +25,7 @@ const GENERICO = 'Usuário ou senha inválidos.';
 app.post('/api/login', (req, res) => {
   const { usuario, senha } = req.body || {};
   if (!usuario || !senha) return res.status(400).json({ erro: GENERICO });
-  if (!auth.isConfigured()) return res.status(503).json({ erro: 'Sistema sem administrador cadastrado. Rode criar-admin.js.' });
+  if (!auth.isConfigured()) return res.status(503).json({ erro: 'Sistema sem administrador cadastrado. Confira os arquivos da pasta data.' });
   if (auth.isLocked(usuario, req.ip)) return res.status(429).json({ erro: 'Muitas tentativas. Aguarde alguns minutos.' });
   const u = auth.verifyPassword(usuario, senha);
   if (!u) { auth.recordFail(usuario, req.ip); return res.status(401).json({ erro: GENERICO }); }
